@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Edit employee')}"></head>
+<body>
+<header th:replace="~{fragments :: nav}"></header>
+<main class="container page page--narrow">
+  <div th:replace="~{fragments :: alerts}"></div>
+  <a class="back" th:href="@{/}">← Back to directory</a>
+  <section class="card">
+    <h1>Edit employee</h1>
+    <form class="form" th:action="@{/employees/{id}(id=${employee.id})}" method="post" data-validate>
+      <label>Full name <input class="input" name="fullName" th:value="${employee.fullName}" required maxlength="100"></label>
+      <label>Email <input class="input" type="email" name="email" th:value="${employee.email}" required maxlength="120"></label>
+      <div class="form__row">
+        <label>Department <input class="input" name="department" th:value="${employee.department}" required maxlength="60" list="deptList"></label>
+        <label>Job title <input class="input" name="jobTitle" th:value="${employee.jobTitle}" required maxlength="80"></label>
+      </div>
+      <datalist id="deptList"><option th:each="d : ${departments}" th:value="${d}"></option></datalist>
+      <div class="form__row">
+        <label>Salary ($) <input class="input" type="number" name="salary" th:value="${employee.salary}" min="1" step="0.01" required></label>
+        <label>Hire date <input class="input" type="date" name="hiredOn" th:value="${employee.hiredOn}" required></label>
+      </div>
+      <button class="btn btn--primary" type="submit">Update</button>
+    </form>
+  </section>
+</main>
+</body>
+</html>

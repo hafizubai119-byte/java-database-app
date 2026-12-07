@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Employee Directory')}"></head>
+<body>
+<header th:replace="~{fragments :: nav}"></header>
+<main class="container page">
+  <div th:replace="~{fragments :: alerts}"></div>
+
+  <section class="hero">
+    <div>
+      <h1>Employee directory</h1>
+      <p class="muted">A Java application connected to a relational database through JDBC.</p>
+    </div>
+    <button class="btn btn--primary" type="button" data-open="addModal">+ Add employee</button>
+  </section>
+
+  <section class="stats">
+    <div class="card stat"><span class="stat__label">Employees</span><span class="stat__value" th:text="${summary.total}">0</span></div>
+    <div class="card stat"><span class="stat__label">Departments</span><span class="stat__value" th:text="${summary.departments}">0</span></div>
+    <div class="card stat"><span class="stat__label">Average salary</span>
+      <span class="stat__value" th:text="'$' + ${#numbers.formatDecimal(summary.averageSalary,1,'COMMA',2,'POINT')}">$0</span></div>
+  </section>
+
+  <div class="layout">
+    <aside class="side">
+      <section class="card">
+        <div class="section-head">
+          <h2>Database connection</h2>
+          <span class="status" th:classappend="${db.connected} ? 'status--ok' : 'status--down'"
+                th:text="${db.connected} ? 'Connected' : 'Offline'">Connected</span>
+        </div>
+        <dl class="kv" th:if="${db.connected}">
+          <dt>Database</dt><dd th:text="${db.product} + ' ' + ${db.version}">H2</dd>
+          <dt>Driver</dt><dd th:text="${db.driver}">driver</dd>
+          <dt>URL</dt><dd class="mono" th:text="${db.url}">jdbc:</dd>
+          <dt>User</dt><dd th:text="${db.user}">sa</dd>
+          <dt>Connect time</dt><dd th:text="${db.connectMillis} + ' ms'">0 ms</dd>
+        </dl>
+        <p class="error-text" th:unless="${db.connected}" th:text="${db.error}">error</p>
+      </section>
+
+      <section class="card">
+        <h2>By department</h2>
+        <ul class="bars">
+          <li th:each="d : ${summary.byDepartment}">
+            <div class="bars__row"><span th:text="${d.key}">Dept</span><span class="muted" th:text="${d.value}">0</span></div>
+            <div class="bars__track"><div class="bars__fill" th:style="'width:' + ${summary.percent(d.value)} + '%'"></div></div>
+          </li>
+          <li class="muted small" th:if="${#maps.isEmpty(summary.byDepartment)}">No data yet.</li>
+        </ul>
+      </section>
+    </aside>
+
+    <section class="card main">
+      <form class="toolbar" method="get" th:action="@{/}" id="filterForm">
+        <input class="input" type="search" name="q" th:value="${q}" placeholder="Search name, email or job title…" aria-label="Search">
+        <select class="input input--sm" name="department" id="deptFilter" aria-label="Department">
+          <option value="">All departments</option>
+          <option th:each="d : ${departments}" th:value="${d}" th:text="${d}" th:selected="${d == department}"></option>
+        </select>
+        <button class="btn btn--ghost" type="submit">Search</button>
+      </form>
+
+      <div class="table-wrap">
+        <table class="table stack">
+          <thead><tr><th>Employee</th><th>Department</th><th>Job title</th><th class="num">Salary</th><th>Hired</th><th></th></tr></thead>
+          <tbody>
+            <tr th:each="e : ${employees}">
+              <td data-label="Employee">
+                <span class="member"><span class="avatar" th:text="${e.initials}">AB</span>
+                  <span><strong th:text="${e.fullName}">Name</strong><br><span class="muted small" th:text="${e.email}">mail</span></span></span>
+              </td>
+              <td data-label="Department"><span class="badge" th:text="${e.department}">Dept</span></td>
+              <td data-label="Job title" th:text="${e.jobTitle}">Title</td>
+              <td data-label="Salary" class="num" th:text="'$' + ${#numbers.formatDecimal(e.salary,1,'COMMA',2,'POINT')}">$0</td>
+              <td data-label="Hired" th:text="${#temporals.format(e.hiredOn,'dd MMM yyyy')}">date</td>
+              <td class="actions">
+                <a class="icon-link" th:href="@{/employees/{id}/edit(id=${e.id})}" title="Edit">✎</a>
+                <form th:action="@{/employees/{id}/delete(id=${e.id})}" method="post" data-confirm="Delete this employee?">
+                  <button class="icon-link" type="submit" title="Delete">🗑</button>
+                </form>
+              </td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(employees)}"><td colspan="6" class="empty-cell">No employees found.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</main>
+
+<div class="modal" id="addModal" hidden>
+  <div class="modal__panel card" role="dialog" aria-modal="true" aria-labelledby="addTitle">
+    <div class="modal__head"><h2 id="addTitle">Add employee</h2>
+      <button class="icon-btn" type="button" data-close aria-label="Close">✕</button></div>
+    <form class="form" th:action="@{/employees}" method="post" data-validate>
+      <label>Full name <input class="input" name="fullName" required maxlength="100"></label>
+      <label>Email <input class="input" type="email" name="email" required maxlength="120"></label>
+      <div class="form__row">
+        <label>Department <input class="input" name="department" required maxlength="60" list="deptList"></label>
+        <label>Job title <input class="input" name="jobTitle" required maxlength="80"></label>
+      </div>
+      <datalist id="deptList"><option th:each="d : ${departments}" th:value="${d}"></option></datalist>
+      <div class="form__row">
+        <label>Salary ($) <input class="input" type="number" name="salary" min="1" step="0.01" required></label>
+        <label>Hire date <input class="input" type="date" name="hiredOn" th:value="${today}" th:max="${today}" required></label>
+      </div>
+      <button class="btn btn--primary btn--block" type="submit">Save to database</button>
+    </form>
+  </div>
+</div>
+</body>
+</html>
